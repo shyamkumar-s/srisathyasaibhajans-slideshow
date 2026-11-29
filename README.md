@@ -1,5 +1,7 @@
 # Bhajans App — SQLite search
 
+For session setup and presentation instructions, open [USER_GUIDE.md](USER_GUIDE.md) or the standalone [user-guide.html](user-guide.html). When the server is running, the HTML guide is also available at `/guide`.
+
 Quick setup (Windows):
 
 1. Create a virtualenv and install dependencies
