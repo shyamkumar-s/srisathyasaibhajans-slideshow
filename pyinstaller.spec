@@ -16,6 +16,7 @@ a = Analysis([
     datas=[
         ('assets', 'assets'),
         ('sai-bhajans.html', '.'),
+        ('user-guide.html', '.'),
         ('bhajans.db', '.'),
     ],
     hiddenimports=[],

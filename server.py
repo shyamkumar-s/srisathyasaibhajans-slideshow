@@ -87,6 +87,10 @@ def build_index():
 def index():
     return send_from_directory(BASE_PATH, 'sai-bhajans.html')
 
+@app.route('/guide')
+def user_guide():
+    return send_from_directory(BASE_PATH, 'user-guide.html')
+
 @app.route('/search')
 def search():
     q = request.args.get('q', '').strip()

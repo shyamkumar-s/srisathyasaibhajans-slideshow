@@ -1,0 +1,102 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Build named server with isolated workpath",
+			"type": "shell",
+			"command": "pyinstaller",
+			"args": [
+				"--noconfirm",
+				"--clean",
+				"--workpath",
+				"build\\server-named",
+				"--distpath",
+				"dist",
+				"server.spec"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build named server via uv",
+			"type": "shell",
+			"command": "uv",
+			"args": [
+				"run",
+				"pyinstaller",
+				"--noconfirm",
+				"--clean",
+				"--workpath",
+				"build\\server-named",
+				"--distpath",
+				"dist",
+				"server.spec"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build named server from fresh workpath",
+			"type": "shell",
+			"command": "uv",
+			"args": [
+				"run",
+				"pyinstaller",
+				"--noconfirm",
+				"--workpath",
+				"build\\server-named-2",
+				"--distpath",
+				"dist",
+				"server.spec"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify named server artifact",
+			"type": "shell",
+			"command": "powershell",
+			"args": [
+				"-NoProfile",
+				"-Command",
+				"$new=Get-Item .\\dist\\SriSathyaSaiBhajansSlidesServer.exe; $old=Get-Item .\\dist\\server.exe; Write-Output ('NEW Name={0} Size={1} LastWriteTime={2:o}' -f $new.Name,$new.Length,$new.LastWriteTime); Write-Output ('OLD Name={0} Size={1} LastWriteTime={2:o}' -f $old.Name,$old.Length,$old.LastWriteTime); Write-Output 'WARNINGS:'; Select-String -Path .\\build\\server-named-2\\server\\warn-server.txt -Pattern 'WARNING|missing module' | Select-Object -First 20"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Read final build metadata",
+			"type": "shell",
+			"command": "powershell",
+			"args": [
+				"-NoProfile",
+				"-Command",
+				"$new=Get-Item .\\dist\\SriSathyaSaiBhajansSlidesServer.exe; $old=Get-Item .\\dist\\server.exe; Write-Output ('NEW Name={0} Size={1} LastWriteTime={2:o}' -f $new.Name,$new.Length,$new.LastWriteTime); Write-Output ('OLD Name={0} Size={1} LastWriteTime={2:o}' -f $old.Name,$old.Length,$old.LastWriteTime); Write-Output 'WARNINGS:'; Get-Content .\\build\\server-named-2\\server\\warn-server.txt | Select-String 'scipy.special._cdflib'"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Inspect final executable files",
+			"type": "shell",
+			"command": "Get-Item",
+			"args": [
+				".\\dist\\SriSathyaSaiBhajansSlidesServer.exe",
+				".\\dist\\server.exe",
+				".\\build\\server-named-2\\server\\warn-server.txt"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Capture build file metadata",
+			"type": "shell",
+			"command": "Get-ChildItem",
+			"args": [
+				".\\dist"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}

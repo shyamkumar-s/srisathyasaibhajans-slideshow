@@ -10,6 +10,7 @@ pyinstaller --noconfirm --onefile `
 	--name "SriSathyaSaiBhajansSlidesServer" `
 	--add-data "assets;assets" `
 	--add-data "sai-bhajans.html;." `
+	--add-data "user-guide.html;." `
 	--add-data "bhajans.db;." `
 	server.py
 

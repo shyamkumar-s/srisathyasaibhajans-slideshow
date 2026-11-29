@@ -5,7 +5,7 @@ a = Analysis(
     ['server.py'],
     pathex=[],
     binaries=[],
-    datas=[('assets', 'assets'), ('sai-bhajans.html', '.'), ('bhajans.db', '.')],
+    datas=[('assets', 'assets'), ('sai-bhajans.html', '.'), ('user-guide.html', '.'), ('bhajans.db', '.')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
