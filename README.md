@@ -24,6 +24,8 @@ python load_lyrics.py --rebuild
 python server.py
 ```
 
+On Windows, development uses `D:\Samithi\bhajans.db` when that shared database exists, matching the desktop app. Set `BHAJANS_DB_PATH` to use a different database; otherwise the repository's `bhajans.db` is used.
+
 4. Search endpoint:
 
 - `GET /search?q=your+query&limit=10` — returns JSON results ordered by similarity.

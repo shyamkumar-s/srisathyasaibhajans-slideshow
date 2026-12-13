@@ -558,10 +558,32 @@
     text-shadow: 0 1px 0 rgba(255,255,255,0.72);
   }
 
-  #slide-area.thought-slide #slide-image-panel { display: none; }
+  #slide-area.thought-slide #slide-image-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30%;
+    padding: clamp(16px, 2.5vw, 36px);
+    background:
+      radial-gradient(circle at 30% 24%, rgba(255,116,177,0.18) 0%, transparent 42%),
+      linear-gradient(160deg, rgba(255,235,118,0.16), rgba(255,255,255,0.96));
+  }
+
+  #slide-area.thought-slide #slide-image-panel::after { display: none; }
+
+  #slide-area.thought-slide #slide-deity-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    border-radius: 12px;
+    box-shadow: 0 8px 26px rgba(46,36,48,0.12);
+  }
+
+  #slide-area.thought-slide #slide-deity-name { display: none; }
 
   #slide-area.thought-slide #slide-lyrics-panel {
-    width: 100%;
+    flex: 1;
     min-height: 0;
   }
 
@@ -679,6 +701,19 @@
     #slide-image-panel { width: 38%; }
     .nav-btn { min-width: 90px; padding: 10px 14px; font-size: 0.62rem; }
     .setup-card { padding: 24px 18px; }
+
+    #slide-area.thought-slide { flex-direction: column; }
+    #slide-area.thought-slide #slide-image-panel {
+      width: 100%;
+      height: 24%;
+      min-height: 100px;
+      max-height: 180px;
+      padding: 8px 24px;
+    }
+    #slide-area.thought-slide #slide-lyrics-panel {
+      flex: 1;
+      padding: 12px 20px;
+    }
   }
 
   </style>
@@ -837,7 +872,21 @@ let session = [];
 let currentSlide = 0;
 let currentLoadedSessionId = null;
 
-const CLOSING_SONG_IDS = [3257, 2822];
+const CLOSING_SONGS = [
+  {
+    title: 'Subrahmanyam',
+    ids: [3257, 2355],
+    matches: song => /subrahmanyam/i.test(song.title || '') &&
+      /subrahmanyam sai natha subrahmanyam/i.test(song.lyrics || '')
+  },
+  {
+    title: 'Om Tat Sat',
+    ids: [2822, 1601],
+    matches: song => /om tat sat/i.test(song.title || '') &&
+      /purushothama guru tu/i.test(song.lyrics || '')
+  }
+];
+const CLOSING_SONG_IDS = new Set(CLOSING_SONGS.flatMap(song => song.ids));
 
 function toggleThoughtInput() {
   const includeThought = document.getElementById('include-thought').checked;
@@ -1407,7 +1456,7 @@ async function buildSession() {
   for (const line of lines) {
     const match = _matchedSongs[line];
     if (!match) continue;
-    if (CLOSING_SONG_IDS.includes(Number(match.id))) continue;
+    if (CLOSING_SONG_IDS.has(Number(match.id))) continue;
     // fetch full song (including lyrics) from server
     let lyrics = match.lyrics || '';
     try {
@@ -1434,18 +1483,34 @@ async function buildSession() {
     session.push({ id: match.id, title: match.title, deity: match.deity, tags: match.tags, lyrics: lyrics, imageFile });
   }
 
-  for (const songId of CLOSING_SONG_IDS) {
-    const response = await fetch(`/song/${songId}`);
-    if (!response.ok) {
-      throw new Error(`Could not load required closing song ID ${songId} (HTTP ${response.status}).`);
+  for (const closingSong of CLOSING_SONGS) {
+    let song = null;
+    for (const songId of closingSong.ids) {
+      const response = await fetch(`/song/${songId}`);
+      if (response.status === 404) continue;
+      if (!response.ok) {
+        throw new Error(`Could not load required closing song ${closingSong.title} (HTTP ${response.status}).`);
+      }
+      const candidate = await response.json();
+      if (closingSong.matches(candidate)) {
+        song = candidate;
+        break;
+      }
     }
-    const song = await response.json();
+    if (!song) {
+      throw new Error(`Could not find required closing song ${closingSong.title} in the active database.`);
+    }
     session.push({ ...song, imageFile: null });
   }
 
   const thoughtText = document.getElementById('thought-text').value.trim();
   if (document.getElementById('include-thought').checked && thoughtText) {
-    session.push({ title: 'நமது சிந்தனைக்கு', lyrics: thoughtText, imageFile: null, type: 'thought' });
+    session.push({
+      title: 'நமது சிந்தனைக்கு',
+      lyrics: thoughtText,
+      imageFile: 'assets/images/Sai/Sathya Sai Speaks.jpg',
+      type: 'thought'
+    });
   }
 
 }
@@ -1546,7 +1611,7 @@ function renderSlide(index) {
       } catch (e) { /* ignore */ }
     }
 
-    if (slide.imageFile && !slide.type) {
+    if (slide.imageFile) {
     imgPanel.classList.remove('no-image');
     // Remove any leftover logo fallback
     const old = imgPanel.querySelector('.no-image-logo');
@@ -1556,6 +1621,7 @@ function renderSlide(index) {
     imgEl.src    = typeof slide.imageFile === 'string'
       ? slide.imageFile
       : URL.createObjectURL(slide.imageFile);
+    imgEl.alt = slide.type === 'thought' ? 'Sri Sathya Sai Baba speaking' : `${slide.deity || slide.title}`;
     imgEl.style.display = 'block';
   } else {
     imgPanel.classList.add('no-image');

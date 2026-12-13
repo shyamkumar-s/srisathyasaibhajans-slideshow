@@ -23,6 +23,9 @@ def get_database_path():
     if override_path:
         return override_path
     if not getattr(sys, 'frozen', False):
+        shared_db_path = os.path.join('D:\\', 'Samithi', 'bhajans.db')
+        if sys.platform == 'win32' and os.path.isfile(shared_db_path):
+            return shared_db_path
         return os.path.join(BASE_PATH, "bhajans.db")
 
     if sys.platform == 'win32':

@@ -30,8 +30,8 @@ The session page needs the local server because searches and lyrics are loaded f
 4. Repeat searches and add bhajans in the order you want them presented. Search results are limited in height; scroll within the results area to see more.
 5. In **Enter Today's Bhajan List**, check the preview below the text box. Each line should resolve to the intended bhajan. A short lyrics excerpt, deity, and ID appear for matches; unresolved lines are marked **not found**.
 6. You can also type or edit the list directly, one bhajan per line. Use a title or enough identifying words, or enter a database ID such as `ID: 2878`. Correct or remove lines marked **not found**. The session can start when at least one bhajan is matched.
-7. Optionally select **Include a Thought for the Day slide** and paste the Tamil text. It stays on one automatically sized slide; very long text can be scrolled within that slide.
-8. Select **Begin Bhajan Session** to prepare and display the slides. The app always appends the Subrahmanyam bhajan (ID `3257`), **Om Tat Sat** (ID `2822`), and the optional Thought for the Day in that order.
+7. Optionally select **Include a Thought for the Day slide** and paste the Tamil text. It appears with the Sathya Sai Speaks photo on one automatically sized slide; very long text can be scrolled within that slide.
+8. Select **Begin Bhajan Session** to prepare and display the slides. The app always appends Subrahmanyam, **Om Tat Sat**, and the optional Thought for the Day in that order. Closing-song IDs vary by database: Subrahmanyam is `3257` or `2355`, and Om Tat Sat is `2822` or `1601`.
 
 ## Add a bhajan that is missing
 
