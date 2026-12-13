@@ -30,7 +30,8 @@ The session page needs the local server because searches and lyrics are loaded f
 4. Repeat searches and add bhajans in the order you want them presented. Search results are limited in height; scroll within the results area to see more.
 5. In **Enter Today's Bhajan List**, check the preview below the text box. Each line should resolve to the intended bhajan. A short lyrics excerpt, deity, and ID appear for matches; unresolved lines are marked **not found**.
 6. You can also type or edit the list directly, one bhajan per line. Use a title or enough identifying words, or enter a database ID such as `ID: 2878`. Correct or remove lines marked **not found**. The session can start when at least one bhajan is matched.
-7. Select **Begin Bhajan Session** to prepare and display the slides.
+7. Optionally select **Include a Thought for the Day slide** and paste the Tamil text. It stays on one automatically sized slide; very long text can be scrolled within that slide.
+8. Select **Begin Bhajan Session** to prepare and display the slides. The app always appends the Subrahmanyam bhajan (ID `3257`), **Om Tat Sat** (ID `2822`), and the optional Thought for the Day in that order.
 
 ## Add a bhajan that is missing
 
@@ -49,9 +50,11 @@ The session page needs the local server because searches and lyrics are loaded f
 
 ## Saving and opening sessions
 
-The app currently does **not** have a save-session or open-session feature. A bhajan saved with **Add Manually** is saved to the shared bhajan library, not as a saved session. The lineup exists only in the open page and will be lost if you refresh the page, close the tab, or close the browser.
+1. Select **Save This Session** to save the current bhajan list and Thought for the Day settings.
+2. Select **Open Session** beside a saved entry to restore its list and thought text. The fixed closing bhajans are appended automatically when the presentation starts.
+3. If you edit an opened session, select **Save This Session** again to update it. Select **Delete** to remove a saved entry.
 
-To keep a lineup for later, copy the contents of **Enter Today's Bhajan List** into a text file before leaving the page. To use it again, open the app, paste the lines back into that box, wait for the match preview, correct any **not found** lines, and begin the session. Song IDs (for example, `ID: 2878`) are useful when titles may be ambiguous.
+Saved sessions remain available after closing and reopening the app. A bhajan saved with **Add Manually** is saved to the shared bhajan library, not as a session.
 
 ## Troubleshooting
 

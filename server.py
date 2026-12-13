@@ -2,7 +2,10 @@ from flask import Flask, request, jsonify, send_from_directory
 import threading
 import sqlite3
 import os
+import shutil
 import sys
+import json
+from datetime import datetime
 from rapidfuzz import fuzz
 import unicodedata
 import re
@@ -13,8 +16,30 @@ def get_base_path():
     return os.path.dirname(__file__)
 
 BASE_PATH = get_base_path()
-DB_PATH = os.path.join(BASE_PATH, "bhajans.db")
 STATIC_PATH = os.path.join(BASE_PATH, 'assets')
+
+def get_database_path():
+    override_path = os.environ.get('BHAJANS_DB_PATH')
+    if override_path:
+        return override_path
+    if not getattr(sys, 'frozen', False):
+        return os.path.join(BASE_PATH, "bhajans.db")
+
+    if sys.platform == 'win32':
+        data_root = os.environ.get('LOCALAPPDATA') or os.path.expanduser('~')
+    elif sys.platform == 'darwin':
+        data_root = os.path.expanduser('~/Library/Application Support')
+    else:
+        data_root = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')
+
+    data_dir = os.path.join(data_root, 'SriSathyaSaiBhajansSlidesServer')
+    os.makedirs(data_dir, exist_ok=True)
+    database_path = os.path.join(data_dir, 'bhajans.db')
+    if not os.path.exists(database_path):
+        shutil.copy2(os.path.join(BASE_PATH, 'bhajans.db'), database_path)
+    return database_path
+
+DB_PATH = get_database_path()
 
 # Flask app should use the absolute static folder so bundled apps find assets
 app = Flask(__name__, static_folder=STATIC_PATH)
@@ -47,6 +72,28 @@ def get_db_connection():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
+
+def init_db():
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS sessions (
+            id INTEGER PRIMARY KEY,
+            date_label TEXT,
+            created_at TEXT,
+            song_ids TEXT,
+            raw_lines TEXT,
+            include_thought INTEGER NOT NULL DEFAULT 0,
+            thought_text TEXT NOT NULL DEFAULT ''
+        )
+    ''')
+    columns = {row['name'] for row in cur.execute('PRAGMA table_info(sessions)').fetchall()}
+    if 'include_thought' not in columns:
+        cur.execute("ALTER TABLE sessions ADD COLUMN include_thought INTEGER NOT NULL DEFAULT 0")
+    if 'thought_text' not in columns:
+        cur.execute("ALTER TABLE sessions ADD COLUMN thought_text TEXT NOT NULL DEFAULT ''")
+    conn.commit()
+    conn.close()
 
 def build_index():
     global _vectorizer, _matrix, _ids
@@ -239,6 +286,113 @@ def delete_song(song_id):
     return jsonify({'status': 'deleted', 'id': song_id})
 
 
+@app.route('/sessions')
+def list_sessions():
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute('SELECT id, date_label, created_at, song_ids, include_thought, thought_text FROM sessions ORDER BY created_at DESC')
+    rows = cur.fetchall()
+    conn.close()
+    sessions = []
+    for r in rows:
+        song_ids = json.loads(r['song_ids'] or '[]')
+        sessions.append({
+            'id': r['id'],
+            'date_label': r['date_label'],
+            'created_at': r['created_at'],
+            'song_count': len(song_ids),
+            'has_thought': bool(r['include_thought'] and (r['thought_text'] or '').strip())
+        })
+    return jsonify({'sessions': sessions})
+
+@app.route('/session', methods=['POST'])
+def create_session():
+    body = request.get_json() or {}
+    song_ids = body.get('song_ids')
+    raw_lines = body.get('raw_lines', '').strip()
+    include_thought = body.get('include_thought', False)
+    thought_text = body.get('thought_text', '')
+    if not song_ids or not isinstance(song_ids, list) or len(song_ids) == 0:
+        return jsonify({'error': 'song_ids list required'}), 400
+    if not isinstance(include_thought, bool) or not isinstance(thought_text, str):
+        return jsonify({'error': 'invalid thought settings'}), 400
+    song_ids = [int(i) for i in song_ids]
+    date_label = datetime.now().strftime('%d-%m-%Y')
+    created_at = datetime.utcnow().isoformat() + 'Z'
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute('INSERT INTO sessions (date_label, created_at, song_ids, raw_lines, include_thought, thought_text) VALUES (?, ?, ?, ?, ?, ?)',
+                (date_label, created_at, json.dumps(song_ids), raw_lines, int(include_thought), thought_text))
+    conn.commit()
+    session_id = cur.lastrowid
+    conn.close()
+    return jsonify({'id': session_id, 'date_label': date_label, 'status': 'created'})
+
+@app.route('/session/<int:session_id>')
+def get_session(session_id):
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute('SELECT id, date_label, created_at, song_ids, raw_lines, include_thought, thought_text FROM sessions WHERE id = ?', (session_id,))
+    r = cur.fetchone()
+    conn.close()
+    if not r:
+        return jsonify({'error': 'not found'}), 404
+    song_ids = json.loads(r['song_ids'] or '[]')
+    return jsonify({
+        'id': r['id'],
+        'date_label': r['date_label'],
+        'created_at': r['created_at'],
+        'song_ids': song_ids,
+        'raw_lines': r['raw_lines'] or '',
+        'include_thought': bool(r['include_thought']),
+        'thought_text': r['thought_text'] or ''
+    })
+
+@app.route('/session/<int:session_id>', methods=['DELETE'])
+def delete_session(session_id):
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute('SELECT id FROM sessions WHERE id = ?', (session_id,))
+    if not cur.fetchone():
+        conn.close()
+        return jsonify({'error': 'not found'}), 404
+    cur.execute('DELETE FROM sessions WHERE id = ?', (session_id,))
+    conn.commit()
+    conn.close()
+    return jsonify({'status': 'deleted', 'id': session_id})
+
+@app.route('/session/<int:session_id>', methods=['PUT'])
+def update_session(session_id):
+    body = request.get_json() or {}
+    song_ids = body.get('song_ids')
+    raw_lines = body.get('raw_lines', '').strip()
+    include_thought = body.get('include_thought', False)
+    thought_text = body.get('thought_text', '')
+    if not song_ids or not isinstance(song_ids, list) or len(song_ids) == 0:
+        return jsonify({'error': 'song_ids list required'}), 400
+    if not isinstance(include_thought, bool) or not isinstance(thought_text, str):
+        return jsonify({'error': 'invalid thought settings'}), 400
+    song_ids = [int(i) for i in song_ids]
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute('SELECT id FROM sessions WHERE id = ?', (session_id,))
+    if not cur.fetchone():
+        conn.close()
+        return jsonify({'error': 'not found'}), 404
+    cur.execute('UPDATE sessions SET song_ids = ?, raw_lines = ?, include_thought = ?, thought_text = ? WHERE id = ?',
+                (json.dumps(song_ids), raw_lines, int(include_thought), thought_text, session_id))
+    conn.commit()
+    # Get updated session data
+    cur.execute('SELECT id, date_label, created_at, song_ids, raw_lines, include_thought, thought_text FROM sessions WHERE id = ?', (session_id,))
+    r = cur.fetchone()
+    conn.close()
+    return jsonify({
+        'id': r['id'],
+        'date_label': r['date_label'],
+        'created_at': r['created_at'],
+        'status': 'updated'
+    })
+
 @app.route('/autocomplete')
 def autocomplete():
     q = request.args.get('q', '').strip()
@@ -304,6 +458,7 @@ def images_manifest():
     return jsonify(result)
 
 if __name__ == '__main__':
+    init_db()
     print("Starting Sri Sathya Sai Bhajans server on http://127.0.0.1:8000", flush=True)
     # Build the search index in the background so packaged macOS builds start listening promptly.
     if os.path.exists(DB_PATH):

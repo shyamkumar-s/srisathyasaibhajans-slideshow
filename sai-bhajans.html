@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sri Sathya Sai Bhajans Session</title>
-<link href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Sanskrit:ital@0;1&family=Cinzel+Decorative:wght@400;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mukta+Malar:wght@400;500;600;700&family=Baloo+Thambi+2:wght@400;500;600;700&family=Tiro+Devanagari+Sanskrit:ital@0;1&family=Cinzel+Decorative:wght@400;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
 <style>
   :root {
     /* Prasanthi Nilayam light palette: pink, yellow, and blue */
@@ -171,6 +171,51 @@
   }
 
   .modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:12px; }
+
+  .session-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-top: 20px;
+  }
+
+  .saved-sessions-list {
+    display: grid;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .session-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    background: rgba(255,255,255,0.9);
+    border: 1px solid rgba(255,116,177,0.15);
+    border-radius: 12px;
+  }
+
+  .session-card .session-meta {
+    display: grid;
+    gap: 4px;
+    min-width: 220px;
+  }
+
+  .session-card button {
+    padding: 8px 12px;
+    min-width: 96px;
+  }
+
+  .saved-sessions-empty {
+    color: rgba(11,23,32,0.6);
+    padding: 10px 14px;
+    border: 1px dashed rgba(11,23,32,0.25);
+    border-radius: 10px;
+    background: rgba(255,255,255,0.6);
+  }
 
   .btn-secondary { background: transparent; border: 1px solid rgba(11,23,32,0.06); color: var(--text-primary); }
 
@@ -513,6 +558,34 @@
     text-shadow: 0 1px 0 rgba(255,255,255,0.72);
   }
 
+  #slide-area.thought-slide #slide-image-panel { display: none; }
+
+  #slide-area.thought-slide #slide-lyrics-panel {
+    width: 100%;
+    min-height: 0;
+  }
+
+  #slide-area.thought-slide #slide-lyrics-panel {
+    overflow: hidden;
+    padding: clamp(20px, 4vw, 64px);
+  }
+
+  #slide-area.thought-slide #slide-song-title {
+    text-align: center;
+    font-family: 'Mukta Malar', 'Baloo Thambi 2', 'Nirmala UI', 'Latha', sans-serif;
+    font-size: clamp(1.5rem, 3.2vw, 2.5rem);
+    flex-shrink: 0;
+  }
+
+  #slide-area.thought-slide #slide-lyrics {
+    min-height: 0;
+    overflow: hidden;
+    font-family: 'Mukta Malar', 'Baloo Thambi 2', 'Nirmala UI', 'Latha', sans-serif;
+    font-size: clamp(1.2rem, 2.8vw, 2.2rem);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
   /* Slide-in animation */
   @keyframes slideIn {
     from { opacity: 0; transform: translateY(14px); }
@@ -661,6 +734,29 @@
 
     <div id="match-preview"></div>
 
+    <hr class="divider">
+
+    <label style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      <input id="include-thought" type="checkbox" onchange="toggleThoughtInput()" />
+      <span>Include a Thought for the Day slide</span>
+    </label>
+    <textarea id="thought-text" rows="4" disabled
+      placeholder="Paste the Tamil thought for the day here"
+      style="width:100%;padding:12px 14px;border:1px solid rgba(255,116,177,0.16);border-radius:8px;font:1rem 'Mukta Malar','Baloo Thambi 2','Nirmala UI','Latha',sans-serif;resize:vertical"></textarea>
+    <div class="hint">The thought stays on one slide and is automatically sized to fit; very long text can be scrolled within that slide.</div>
+
+    <div class="section-label">③ Save / Restore Sessions</div>
+    <div class="session-actions">
+      <button id="save-session-btn" class="folder-btn" style="padding:10px 14px">Save This Session</button>
+      <span id="session-save-status" style="font-size:0.95rem;color:rgba(11,23,32,0.68)"></span>
+    </div>
+    <div id="saved-sessions-panel">
+      <div class="section-label" style="margin-top:10px">Saved Sessions</div>
+      <div id="saved-sessions-list" class="saved-sessions-list">
+        <div class="saved-sessions-empty">No saved sessions yet.</div>
+      </div>
+    </div>
+
     <button class="start-btn" id="start-btn" disabled onclick="startPresentation()">
       Begin Bhajan Session
     </button>
@@ -739,6 +835,14 @@
 let library = {};
 let session = [];
 let currentSlide = 0;
+let currentLoadedSessionId = null;
+
+const CLOSING_SONG_IDS = [3257, 2822];
+
+function toggleThoughtInput() {
+  const includeThought = document.getElementById('include-thought').checked;
+  document.getElementById('thought-text').disabled = !includeThought;
+}
 
 
 // ═══════════════════════════════════════════
@@ -1090,6 +1194,8 @@ async function previewMatches() {
     previewEl.innerHTML = '';
     startBtn.disabled = true;
     _matchedSongs = {};
+    currentLoadedSessionId = null;
+    document.getElementById('session-save-status').textContent = '';
     return;
   }
   // For each line, search and fetch full song so we can show a snippet in preview
@@ -1162,6 +1268,130 @@ async function previewMatches() {
   startBtn.disabled = foundCount === 0;
 }
 
+function renderSavedSessions(sessions) {
+  const panel = document.getElementById('saved-sessions-list');
+  if (!panel) return;
+  if (!sessions || sessions.length === 0) {
+    panel.innerHTML = '<div class="saved-sessions-empty">No saved sessions yet.</div>';
+    return;
+  }
+  panel.innerHTML = sessions.map(s => `
+    <div class="session-card">
+      <div class="session-meta">
+        <div><strong>${escapeHtml(s.date_label)}</strong> · ${s.song_count} song${s.song_count === 1 ? '' : 's'}${s.has_thought ? ' · Thought included' : ''}</div>
+        <div style="color:rgba(11,23,32,0.6);font-size:0.92rem;">Saved ${escapeHtml(new Date(s.created_at).toLocaleString())}</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end">
+        <button class="folder-btn" type="button" onclick="openSavedSession(${s.id})">Open Session</button>
+        <button class="folder-btn btn-secondary" type="button" onclick="deleteSavedSession(${s.id}, this)">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function saveCurrentSession() {
+  await previewMatches();
+  const lines = document.getElementById('song-list-input').value
+    .split('\n').map(l => l.trim()).filter(Boolean);
+  const status = document.getElementById('session-save-status');
+  status.textContent = '';
+  if (!lines.length) {
+    alert('Enter the bhajan list first before saving.');
+    return;
+  }
+  const missing = lines.filter(line => !_matchedSongs[line]);
+  if (missing.length) {
+    alert('Please resolve all bhajans before saving. Unmatched lines: ' + missing.join('; '));
+    return;
+  }
+  const song_ids = lines.map(line => _matchedSongs[line].id);
+  const method = currentLoadedSessionId ? 'PUT' : 'POST';
+  const url = currentLoadedSessionId ? `/session/${currentLoadedSessionId}` : '/session';
+  try {
+    const resp = await fetch(url, {
+      method: method,
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        song_ids,
+        raw_lines: lines.join('\n'),
+        include_thought: document.getElementById('include-thought').checked,
+        thought_text: document.getElementById('thought-text').value
+      })
+    });
+    const data = await resp.json();
+    if (resp.ok) {
+      currentLoadedSessionId = data.id;
+      const action = method === 'PUT' ? 'Updated' : 'Saved';
+      status.textContent = `${action} session for ${data.date_label}.`;
+      await refreshSessions();
+    } else {
+      alert('Unable to save session: ' + (data.error || 'unknown error'));
+    }
+  } catch (e) {
+    alert('Saving failed: ' + e.message);
+  }
+}
+
+async function openSavedSession(sessionId) {
+  try {
+    const resp = await fetch(`/session/${sessionId}`);
+    if (!resp.ok) {
+      const data = await resp.json();
+      alert('Unable to open session: ' + (data.error || 'not found'));
+      return;
+    }
+    const sessionData = await resp.json();
+    const input = document.getElementById('song-list-input');
+    input.value = sessionData.raw_lines || '';
+    document.getElementById('include-thought').checked = Boolean(sessionData.include_thought);
+    document.getElementById('thought-text').value = sessionData.thought_text || '';
+    toggleThoughtInput();
+    currentLoadedSessionId = sessionData.id;
+    const status = document.getElementById('session-save-status');
+    status.textContent = `Editing session from ${escapeHtml(sessionData.date_label)}`;
+    await previewMatches();
+    if (document.getElementById('start-btn').disabled) {
+      alert('This saved session cannot be started because one or more songs are not currently matched.');
+      return;
+    }
+  } catch (e) {
+    alert('Could not open session: ' + e.message);
+  }
+}
+
+async function deleteSavedSession(sessionId, button) {
+  if (!confirm('Delete this saved session? This cannot be undone.')) return;
+  try {
+    const resp = await fetch(`/session/${sessionId}`, { method: 'DELETE' });
+    const data = await resp.json();
+    if (resp.ok) {
+      if (currentLoadedSessionId === sessionId) {
+        currentLoadedSessionId = null;
+        document.getElementById('session-save-status').textContent = '';
+      }
+      await refreshSessions();
+    } else {
+      alert('Unable to delete session: ' + (data.error || 'unknown'));
+    }
+  } catch (e) {
+    alert('Delete failed: ' + e.message);
+  }
+}
+
+async function refreshSessions() {
+  const panel = document.getElementById('saved-sessions-list');
+  panel.innerHTML = '<div class="saved-sessions-empty">Loading saved sessions...</div>';
+  try {
+    const resp = await fetch('/sessions');
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    if (!Array.isArray(data.sessions)) throw new Error('Invalid response from server');
+    renderSavedSessions(data.sessions);
+  } catch (e) {
+    panel.innerHTML = `<div class="saved-sessions-empty">Unable to load saved sessions: ${escapeHtml(e.message)}</div>`;
+  }
+}
+
 
 // ═══════════════════════════════════════════
 // SESSION BUILD & PRESENTATION
@@ -1177,6 +1407,7 @@ async function buildSession() {
   for (const line of lines) {
     const match = _matchedSongs[line];
     if (!match) continue;
+    if (CLOSING_SONG_IDS.includes(Number(match.id))) continue;
     // fetch full song (including lyrics) from server
     let lyrics = match.lyrics || '';
     try {
@@ -1202,6 +1433,21 @@ async function buildSession() {
     } catch (e) { imageFile = null; }
     session.push({ id: match.id, title: match.title, deity: match.deity, tags: match.tags, lyrics: lyrics, imageFile });
   }
+
+  for (const songId of CLOSING_SONG_IDS) {
+    const response = await fetch(`/song/${songId}`);
+    if (!response.ok) {
+      throw new Error(`Could not load required closing song ID ${songId} (HTTP ${response.status}).`);
+    }
+    const song = await response.json();
+    session.push({ ...song, imageFile: null });
+  }
+
+  const thoughtText = document.getElementById('thought-text').value.trim();
+  if (document.getElementById('include-thought').checked && thoughtText) {
+    session.push({ title: 'நமது சிந்தனைக்கு', lyrics: thoughtText, imageFile: null, type: 'thought' });
+  }
+
 }
 
 // If library has no images merged yet, fetch images manifest and merge now.
@@ -1229,7 +1475,13 @@ async function ensureImagesLoaded() {
 async function startPresentation() {
   // ensure preview matches are up-to-date before building session
   await previewMatches();
-  await buildSession();
+  try {
+    await buildSession();
+  } catch (error) {
+    console.error('Unable to build the presentation:', error);
+    alert(error.message || 'Unable to load the required closing songs.');
+    return;
+  }
   if (!session.length) return;
 
   currentSlide = 0;
@@ -1255,6 +1507,9 @@ function renderSlide(index) {
   const slide = session[index];
   if (!slide) return;
 
+  const slideArea = document.getElementById('slide-area');
+  slideArea.classList.toggle('thought-slide', slide.type === 'thought');
+
   document.getElementById('pres-title-bar').textContent = slide.title;
   document.getElementById('slide-counter').textContent  = `${index + 1} / ${session.length}`;
 
@@ -1271,6 +1526,8 @@ function renderSlide(index) {
   titleEl.textContent  = slide.title;
   lyricsEl.textContent = getLyricsOnly(slide.lyrics);
 
+  if (slide.type === 'thought') fitThoughtSlide(lyricsEl);
+
   const imgPanel    = document.getElementById('slide-image-panel');
   const imgEl       = document.getElementById('slide-deity-img');
   const deityNameEl = document.getElementById('slide-deity-name');
@@ -1278,7 +1535,7 @@ function renderSlide(index) {
   deityNameEl.textContent = slide.deity;
 
     // if session didn't include an image, try to resolve one now from the loaded library
-    if (!slide.imageFile) {
+    if (!slide.imageFile && !slide.type) {
       try {
         const key = findLibraryDeityKey(slide.deity);
         if (key && library[key] && Array.isArray(library[key].images) && library[key].images.length > 0) {
@@ -1289,7 +1546,7 @@ function renderSlide(index) {
       } catch (e) { /* ignore */ }
     }
 
-    if (slide.imageFile) {
+    if (slide.imageFile && !slide.type) {
     imgPanel.classList.remove('no-image');
     // Remove any leftover logo fallback
     const old = imgPanel.querySelector('.no-image-logo');
@@ -1321,6 +1578,24 @@ function renderSlide(index) {
 
   document.getElementById('slide-lyrics-panel').scrollTop = 0;
 }
+
+function fitThoughtSlide(lyricsEl) {
+  lyricsEl.style.fontSize = '';
+  lyricsEl.style.overflowY = 'hidden';
+  let fontSize = parseFloat(getComputedStyle(lyricsEl).fontSize);
+  const minFontSize = 10;
+  while (lyricsEl.scrollHeight > lyricsEl.clientHeight && fontSize > minFontSize) {
+    fontSize = Math.max(minFontSize, fontSize - 1);
+    lyricsEl.style.fontSize = `${fontSize}px`;
+  }
+  if (lyricsEl.scrollHeight > lyricsEl.clientHeight) lyricsEl.style.overflowY = 'auto';
+}
+
+window.addEventListener('resize', () => {
+  if (session[currentSlide] && session[currentSlide].type === 'thought') {
+    fitThoughtSlide(document.getElementById('slide-lyrics'));
+  }
+});
 
 function navigate(dir) {
   const next = currentSlide + dir;
@@ -1391,6 +1666,9 @@ async function exportSlidepackPDF(){
 }
 
 initLibraryLoad();
+refreshSessions();
+const saveSessionBtn = document.getElementById('save-session-btn');
+if (saveSessionBtn) saveSessionBtn.addEventListener('click', saveCurrentSession);
 </script>
 <script>
   // Load PDF export libraries: prefer local files under /assets/vendor/ for offline use,
