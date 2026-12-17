@@ -216,3 +216,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+100 Bhajans.xlsx
+test/update_100_bhajans_xlsx.py
+test/match_samithi_ids.py
+test/test_db_path.py
