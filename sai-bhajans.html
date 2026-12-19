@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sri Sathya Sai Bhajans Session</title>
-<link href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Sanskrit:ital@0;1&family=Cinzel+Decorative:wght@400;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@400;500&family=Cinzel+Decorative:wght@400;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Mukta+Malar:wght@400;500&family=Tiro+Devanagari+Sanskrit:ital@0;1&display=swap" rel="stylesheet">
 <style>
   :root {
     /* Prasanthi Nilayam light palette: pink, yellow, and blue */
@@ -257,6 +257,41 @@
 
   .match-item.found     { background: var(--blue-dim); color: var(--blue-deep); }
   .match-item.not-found { background: var(--yellow-dim); color: var(--yellow-deep); }
+
+  .session-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .session-tools input[type="date"] {
+    padding: 9px;
+    border: 1px solid rgba(255,116,177,0.2);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font: inherit;
+  }
+  #saved-sessions { display: grid; gap: 8px; margin-top: 12px; }
+  .saved-session {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255,116,177,0.16);
+    border-radius: 8px;
+    background: rgba(255,255,255,0.72);
+  }
+  .saved-session-details { flex: 1; min-width: 150px; }
+  .saved-session-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .saved-session-actions .folder-btn { margin: 0; padding: 6px 10px; }
+  #session-status { min-height: 1.4em; margin-top: 8px; color: var(--pink-deep); }
+  #import-song-reference { margin-top: 12px; }
+  .import-song-row {
+    display: grid;
+    grid-template-columns: minmax(84px, 110px) minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    padding: 7px 10px;
+    border-bottom: 1px solid rgba(255,116,177,0.12);
+    background: rgba(255,255,255,0.65);
+  }
+  .import-song-row input { width: 100%; padding: 6px; }
 
   .match-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
   .found     .match-dot { background: var(--blue); }
@@ -513,6 +548,33 @@
     text-shadow: 0 1px 0 rgba(255,255,255,0.72);
   }
 
+  #slide-area.thought-slide #slide-image-panel { display: none; }
+  #slide-area.thought-slide #slide-lyrics-panel {
+    width: 100%;
+    overflow: hidden;
+    padding: clamp(20px, 4vw, 64px);
+    background:
+      radial-gradient(ellipse at top right, rgba(166,234,255,0.2) 0%, transparent 44%),
+      radial-gradient(ellipse at bottom left, rgba(255,235,118,0.2) 0%, transparent 38%),
+      #fff;
+  }
+  #slide-area.thought-slide #slide-song-title {
+    text-align: center;
+    font-family: 'Mukta Malar', 'Baloo Thambi 2', 'Nirmala UI', 'Latha', sans-serif;
+    font-size: clamp(1.5rem, 3.2vw, 2.5rem);
+    flex-shrink: 0;
+  }
+  #slide-area.thought-slide #slide-song-title::after { left: 50%; transform: translateX(-50%); }
+  #slide-area.thought-slide #slide-lyrics {
+    min-height: 0;
+    overflow: hidden;
+    font-family: 'Mukta Malar', 'Baloo Thambi 2', 'Nirmala UI', 'Latha', sans-serif;
+    font-size: clamp(1.2rem, 2.8vw, 2.2rem);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
   /* Slide-in animation */
   @keyframes slideIn {
     from { opacity: 0; transform: translateY(14px); }
@@ -608,6 +670,11 @@
     .setup-card { padding: 24px 18px; }
   }
 
+  @media (max-width: 700px) {
+    #slide-area.thought-slide { flex-direction: column; }
+    #slide-area.thought-slide #slide-lyrics-panel { flex: 1; padding: 12px 20px; }
+  }
+
   </style>
 </head>
 <body>
@@ -660,6 +727,33 @@
     <div class="hint">One bhajan per line · Type enough words to identify it, or enter a song ID directly</div>
 
     <div id="match-preview"></div>
+
+    <hr class="divider">
+    <div class="section-label">③ Thought for the Day</div>
+    <label style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      <input id="include-thought" type="checkbox" onchange="toggleThoughtInput()">
+      <span>Include a Thought for the Day slide</span>
+    </label>
+    <textarea id="thought-text" rows="4" disabled
+      placeholder="Paste the thought for the day here"
+      style="width:100%;padding:12px 14px;border:1px solid rgba(255,116,177,0.16);border-radius:8px;font:1rem 'Mukta Malar','Baloo Thambi 2','Nirmala UI','Latha',sans-serif;resize:vertical"></textarea>
+    <div class="hint">The thought is shown after the bhajans on its own slide. Long text is automatically sized to fit.</div>
+
+    <hr class="divider">
+    <div class="section-label">④ Schedule, Save &amp; Transfer Sessions</div>
+    <div class="session-tools">
+      <label for="session-date">Session date</label>
+      <input id="session-date" type="date">
+      <button class="folder-btn" type="button" onclick="saveCurrentSession()">Save session</button>
+      <label class="folder-btn" style="margin:0;cursor:pointer">
+        Import JSON
+        <input id="session-import-file" type="file" accept=".json,application/json"
+          style="display:none" onchange="importSessionFile(event)">
+      </label>
+    </div>
+    <div id="session-status" role="status" aria-live="polite"></div>
+    <div id="import-song-reference"></div>
+    <div id="saved-sessions" aria-label="Saved sessions"></div>
 
     <button class="start-btn" id="start-btn" disabled onclick="startPresentation()">
       Begin Bhajan Session
@@ -739,6 +833,12 @@
 let library = {};
 let session = [];
 let currentSlide = 0;
+let activeSavedSessionId = null;
+
+function toggleThoughtInput() {
+  const includeThought = document.getElementById('include-thought').checked;
+  document.getElementById('thought-text').disabled = !includeThought;
+}
 
 
 // ═══════════════════════════════════════════
@@ -1202,6 +1302,11 @@ async function buildSession() {
     } catch (e) { imageFile = null; }
     session.push({ id: match.id, title: match.title, deity: match.deity, tags: match.tags, lyrics: lyrics, imageFile });
   }
+
+  const thoughtText = document.getElementById('thought-text').value.trim();
+  if (document.getElementById('include-thought').checked && thoughtText) {
+    session.push({ title: 'நமது சிந்தனைக்கு', lyrics: thoughtText, deity: '', imageFile: null, type: 'thought' });
+  }
 }
 
 // If library has no images merged yet, fetch images manifest and merge now.
@@ -1227,6 +1332,11 @@ async function ensureImagesLoaded() {
 }
 
 async function startPresentation() {
+  if (document.getElementById('include-thought').checked &&
+      !document.getElementById('thought-text').value.trim()) {
+    setSessionStatus('Enter the Thought for the Day or turn off its checkbox.');
+    return;
+  }
   // ensure preview matches are up-to-date before building session
   await previewMatches();
   await buildSession();
@@ -1255,6 +1365,8 @@ function renderSlide(index) {
   const slide = session[index];
   if (!slide) return;
 
+  const slideArea = document.getElementById('slide-area');
+  slideArea.classList.toggle('thought-slide', slide.type === 'thought');
   document.getElementById('pres-title-bar').textContent = slide.title;
   document.getElementById('slide-counter').textContent  = `${index + 1} / ${session.length}`;
 
@@ -1270,6 +1382,11 @@ function renderSlide(index) {
 
   titleEl.textContent  = slide.title;
   lyricsEl.textContent = getLyricsOnly(slide.lyrics);
+  lyricsEl.style.fontSize = '';
+  lyricsEl.style.overflowY = '';
+  if (slide.type === 'thought') {
+    requestAnimationFrame(() => fitThoughtSlide(lyricsEl));
+  }
 
   const imgPanel    = document.getElementById('slide-image-panel');
   const imgEl       = document.getElementById('slide-deity-img');
@@ -1322,6 +1439,24 @@ function renderSlide(index) {
   document.getElementById('slide-lyrics-panel').scrollTop = 0;
 }
 
+function fitThoughtSlide(lyricsEl) {
+  lyricsEl.style.fontSize = '';
+  lyricsEl.style.overflowY = 'hidden';
+  let fontSize = parseFloat(getComputedStyle(lyricsEl).fontSize);
+  const minFontSize = 10;
+  while (lyricsEl.scrollHeight > lyricsEl.clientHeight && fontSize > minFontSize) {
+    fontSize = Math.max(minFontSize, fontSize - 1);
+    lyricsEl.style.fontSize = `${fontSize}px`;
+  }
+  if (lyricsEl.scrollHeight > lyricsEl.clientHeight) lyricsEl.style.overflowY = 'auto';
+}
+
+window.addEventListener('resize', () => {
+  if (session[currentSlide] && session[currentSlide].type === 'thought') {
+    fitThoughtSlide(document.getElementById('slide-lyrics'));
+  }
+});
+
 function navigate(dir) {
   const next = currentSlide + dir;
   if (next < 0 || next >= session.length) return;
@@ -1338,6 +1473,224 @@ function buildDots() {
 function jumpToSlide(i) {
   currentSlide = i;
   renderSlide(currentSlide);
+}
+
+function setSessionStatus(message) {
+  document.getElementById('session-status').textContent = message;
+}
+
+function todayAsIsoDate() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function initSessionManager() {
+  const dateInput = document.getElementById('session-date');
+  dateInput.min = todayAsIsoDate();
+  dateInput.value = todayAsIsoDate();
+  toggleThoughtInput();
+  refreshSavedSessions();
+}
+
+async function refreshSavedSessions() {
+  const list = document.getElementById('saved-sessions');
+  try {
+    const response = await fetch('/sessions');
+    if (!response.ok) throw new Error(`Could not load saved sessions (${response.status})`);
+    const records = await response.json();
+    list.innerHTML = '';
+    if (!records.length) {
+      list.innerHTML = '<div class="hint">No saved sessions yet.</div>';
+      return;
+    }
+    for (const record of records) {
+      const item = document.createElement('div');
+      item.className = 'saved-session';
+      const details = document.createElement('div');
+      details.className = 'saved-session-details';
+      details.innerHTML = `<strong>${escapeHtml(record.date_label)}</strong> · ${record.song_count} bhajan${record.song_count === 1 ? '' : 's'}${record.include_thought ? ' · Thought included' : ''}`;
+      const actions = document.createElement('div');
+      actions.className = 'saved-session-actions';
+      for (const [label, handler] of [
+        ['Load', () => loadSavedSession(record.id)],
+        ['Export', () => exportSavedSession(record.id)],
+        ['Delete', () => deleteSavedSession(record.id)]
+      ]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'folder-btn';
+        button.textContent = label;
+        button.addEventListener('click', handler);
+        actions.appendChild(button);
+      }
+      item.append(details, actions);
+      list.appendChild(item);
+    }
+  } catch (error) {
+    list.innerHTML = '';
+    setSessionStatus(error.message);
+  }
+}
+
+function renderSongReferences(songs) {
+  const container = document.getElementById('import-song-reference');
+  if (!songs || !songs.length) {
+    container.innerHTML = '';
+    return;
+  }
+  container.innerHTML = `
+    <div class="hint">Compare each original ID with its first line. Change IDs here, then apply the corrections for this database.</div>
+    ${songs.map((song, index) => `
+      <label class="import-song-row">
+        <span>ID <input class="corrected-song-id" data-index="${index}" type="number" min="1" step="1" value="${escapeHtml(song.id)}" aria-label="Local song ID"></span>
+        <span><strong>${escapeHtml(song.title || '')}</strong>${song.title ? ' · ' : ''}${escapeHtml(song.first_line || '(no first line)')}</span>
+      </label>`).join('')}
+    <button class="folder-btn" type="button" onclick="applySongIdCorrections()">Apply ID corrections</button>`;
+}
+
+function applySongIdCorrections() {
+  const inputs = Array.from(document.querySelectorAll('.corrected-song-id'));
+  const ids = inputs.map(input => Number(input.value));
+  if (ids.some(id => !Number.isInteger(id) || id < 1)) {
+    setSessionStatus('Enter a positive database ID for every song.');
+    return;
+  }
+  document.getElementById('song-list-input').value = ids.map(id => `ID: ${id}`).join('\n');
+  _matchedSongs = {};
+  previewMatches();
+  setSessionStatus('Updated the lineup with the corrected IDs. Save the session to keep the changes.');
+}
+
+async function saveCurrentSession() {
+  const dateInput = document.getElementById('session-date');
+  if (!dateInput.value) {
+    setSessionStatus('Choose a session date first.');
+    return;
+  }
+  if (document.getElementById('include-thought').checked &&
+      !document.getElementById('thought-text').value.trim()) {
+    setSessionStatus('Enter the Thought for the Day or turn off its checkbox.');
+    return;
+  }
+  await previewMatches();
+  const lines = document.getElementById('song-list-input').value
+    .split('\n').map(line => line.trim()).filter(Boolean);
+  const matches = lines.map(line => _matchedSongs[line]);
+  if (!lines.length || matches.some(match => !match)) {
+    setSessionStatus('Resolve every bhajan in the preview before saving the session.');
+    return;
+  }
+  const body = {
+    session_date: dateInput.value,
+    raw_lines: lines.join('\n'),
+    song_ids: matches.map(match => Number(match.id)),
+    include_thought: document.getElementById('include-thought').checked,
+    thought_text: document.getElementById('thought-text').value
+  };
+  try {
+    const updating = activeSavedSessionId !== null;
+    const url = updating ? `/session/${activeSavedSessionId}` : '/session';
+    const response = await fetch(url, {
+      method: updating ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || `Could not save session (${response.status})`);
+    renderSongReferences(result.songs);
+    setSessionStatus(updating
+      ? `Session updated for ${result.date_label}.`
+      : `Session saved for ${result.date_label}. Load it from the saved list to edit it later.`);
+    await refreshSavedSessions();
+  } catch (error) {
+    setSessionStatus(error.message);
+  }
+}
+
+async function loadSavedSession(sessionId) {
+  try {
+    const response = await fetch(`/session/${sessionId}`);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || `Could not load session (${response.status})`);
+    activeSavedSessionId = result.id;
+    document.getElementById('session-date').value = result.session_date;
+    document.getElementById('song-list-input').value = result.raw_lines;
+    document.getElementById('include-thought').checked = result.include_thought;
+    document.getElementById('thought-text').value = result.thought_text || '';
+    toggleThoughtInput();
+    _matchedSongs = {};
+    renderSongReferences(result.songs);
+    await previewMatches();
+    setSessionStatus(`Loaded session for ${result.date_label}. Save to update it.`);
+  } catch (error) {
+    setSessionStatus(error.message);
+  }
+}
+
+async function exportSavedSession(sessionId) {
+  try {
+    const response = await fetch(`/session/${sessionId}/export`);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || `Could not export session (${response.status})`);
+    const blob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `bhajan-session-${result.session_date}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    setSessionStatus(`Exported session for ${result.date_label}.`);
+  } catch (error) {
+    setSessionStatus(error.message);
+  }
+}
+
+async function importSessionFile(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    const response = await fetch('/sessions/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || `Could not import session (${response.status})`);
+    activeSavedSessionId = result.id;
+    document.getElementById('session-date').value = result.session_date;
+    document.getElementById('song-list-input').value = result.raw_lines;
+    document.getElementById('include-thought').checked = result.include_thought;
+    document.getElementById('thought-text').value = result.thought_text || '';
+    toggleThoughtInput();
+    _matchedSongs = {};
+    renderSongReferences(result.songs);
+    await previewMatches();
+    await refreshSavedSessions();
+    setSessionStatus(`Imported session for ${result.date_label}. Check first-line references and correct any IDs that differ in this database.`);
+  } catch (error) {
+    setSessionStatus(`Import failed: ${error.message}`);
+  }
+}
+
+async function deleteSavedSession(sessionId) {
+  if (!window.confirm('Delete this saved session?')) return;
+  try {
+    const response = await fetch(`/session/${sessionId}`, { method: 'DELETE' });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || `Could not delete session (${response.status})`);
+    if (activeSavedSessionId === sessionId) {
+      activeSavedSessionId = null;
+      document.getElementById('import-song-reference').innerHTML = '';
+    }
+    setSessionStatus('Saved session deleted.');
+    await refreshSavedSessions();
+  } catch (error) {
+    setSessionStatus(error.message);
+  }
 }
 
 // Try to find the best matching deity key in `library` for a given deity name.
@@ -1391,6 +1744,7 @@ async function exportSlidepackPDF(){
 }
 
 initLibraryLoad();
+initSessionManager();
 </script>
 <script>
   // Load PDF export libraries: prefer local files under /assets/vendor/ for offline use,
