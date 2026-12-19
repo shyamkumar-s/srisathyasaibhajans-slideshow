@@ -27,8 +27,7 @@ jobs:
 
       - name: Run session tests
         run: |
-          PYTHONPATH=. python test/test_sessions.py
-          PYTHONPATH=. python test/test_db_path.py
+          PYTHONPATH=. python -m unittest discover -s test -p "test_*.py"
 
   desktop:
     needs: test
