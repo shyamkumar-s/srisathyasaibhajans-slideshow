@@ -4,15 +4,31 @@ Om Sri Sai Ram
 
 The [standalone HTML version](user-guide.html) can be opened directly in a browser. When the app server is running, it is also available at [http://localhost:8000/guide](http://localhost:8000/guide). The guide works offline; bhajan search and presentation still require the app server.
 
-## Start the app
+> **Android app:** The Android app is a session exporter. It can create a compatible JSON session file from a copy of `bhajans.db` on the device, but it does not present the slideshow. Transfer the exported JSON to the computer running the slideshow app and use **Import JSON**. See [android/README.md](android/README.md) for details.
 
-The session page needs the local server because searches and lyrics are loaded from the bhajan database.
-The server requires Python 3.12 or newer.
+## Running with the server binary
+
+Use this option if you downloaded a standalone executable from a GitHub release. A standalone binary does not require Python to be installed.
+
+1. Download `SriSathyaSaiBhajansSlidesServer.exe` for Windows or `SriSathyaSaiBhajansSlidesServer` for Linux from the latest [GitHub release](https://github.com/shyamkumar-s/srisathyasaibhajans-slideshow/releases).
+2. Put the binary in a folder on your computer.
+3. Start it:
+   - **Windows:** Double-click the `.exe` file, or open PowerShell in the folder and run `\.\SriSathyaSaiBhajansSlidesServer.exe`.
+   - **Linux:** Open a terminal in the folder and run `chmod +x ./SriSathyaSaiBhajansSlidesServer && ./SriSathyaSaiBhajansSlidesServer`.
+4. In a browser, open [http://localhost:8000](http://localhost:8000).
+5. Keep the server window open while using the app. To stop the server, close the window or press `Ctrl+C` in the terminal.
+
+## Running from source code
+
+Use this option if you downloaded or cloned the source code. The session page needs the local server because searches and lyrics are loaded from the bhajan database. The server requires Python 3.12 or newer.
 
 1. Open PowerShell in the Bhajans App folder.
-2. Start the server:
+2. Create and activate a virtual environment, install the dependencies, and start the server:
 
    ```powershell
+   py -3.12 -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
    .\.venv\Scripts\python.exe server.py
    ```
 
@@ -45,7 +61,7 @@ The server requires Python 3.12 or newer.
 
 - Use **Prev** and **Next**, or the left/right navigation arrows, to move between slides. The slide counter shows your position in the session.
 - Click a song dot to jump directly to that slide.
-- Keyboard shortcuts: `Right Arrow`, `Down Arrow`, or `Space` for next; `Left Arrow` or `Up Arrow` for previous; `F` for fullscreen; `Esc` to exit the presentation.
+- Keyboard shortcuts: `Right Arrow`, `Down Arrow` or `Space` for next; `Left Arrow` or `Up Arrow` for previous; `F` for fullscreen; `Esc` to exit the presentation.
 - Select **Fullscreen** to enter or leave fullscreen mode.
 - Select **Exit** to return to the session creation page. The current list remains in the page until it is refreshed or closed.
 
