@@ -134,7 +134,7 @@ class MainActivity : Activity() {
         content.addView(text("Find bhajans", 17f, Color.BLACK, true))
         searchInput = EditText(this).apply {
             hint = "Search title, deity, tags, or first line"
-            singleLine = true
+            setSingleLine(true)
             isEnabled = false
         }
         content.addView(searchInput, verticalSpace(8))
