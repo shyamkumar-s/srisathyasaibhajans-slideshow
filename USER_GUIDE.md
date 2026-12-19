@@ -7,6 +7,7 @@ The [standalone HTML version](user-guide.html) can be opened directly in a brows
 ## Start the app
 
 The session page needs the local server because searches and lyrics are loaded from the bhajan database.
+The server requires Python 3.12 or newer.
 
 1. Open PowerShell in the Bhajans App folder.
 2. Start the server:

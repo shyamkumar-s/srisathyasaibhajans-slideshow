@@ -3,7 +3,7 @@ Packaging the Bhajans app
 This document shows how to build standalone executables for Windows, macOS, and Linux using PyInstaller.
 
 Prerequisites
-- Python 3.10+ and pip
+- Python 3.12+ and pip
 - Git (optional)
 - On macOS: Xcode command line tools
 
