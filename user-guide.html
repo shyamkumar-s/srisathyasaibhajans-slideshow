@@ -125,6 +125,7 @@
         <li>Repeat to build the list in presentation order. The results panel can be scrolled to see more matches.</li>
         <li>In <strong>Enter Today's Bhajan List</strong>, check that each line matches the intended bhajan. A preview shows the title, deity, ID, and a short lyrics excerpt. Fix or remove lines marked <strong>not found</strong>.</li>
         <li>You can edit the list directly, one bhajan per line. Enter a recognizable title or a database ID, for example <code>ID: 2878</code>. The session can begin when at least one bhajan is matched.</li>
+        <li>Optionally enable <strong>Include a Thought for the Day slide</strong> and enter the thought. It appears after the bhajans in the presentation.</li>
         <li>Select <strong>Begin Bhajan Session</strong> when the list is ready.</li>
       </ol>
     </section>
@@ -152,8 +153,13 @@
 
     <section>
       <h2>Save and reopen a session</h2>
-      <p>The app does not currently have a save-session or open-session feature. The lineup remains in the page when you exit a presentation, but refreshing or closing the page loses it.</p>
-      <p>To keep a lineup, copy the contents of <strong>Enter Today's Bhajan List</strong> into a text file before leaving. Later, open the app, paste the lines back, wait for the preview, correct any unmatched lines, and begin the session. Song IDs such as <code>ID: 2878</code> help avoid ambiguity.</p>
+      <ol>
+        <li>Build and verify the bhajan list, choose a <strong>Session date</strong>, and select <strong>Save session</strong>. Saved sessions remain in the app database after refreshing the page or restarting the server.</li>
+        <li>Select <strong>Load</strong> beside a saved session to reopen and edit it, including its Thought for the Day text. Select <strong>Save session</strong> again to update it; <strong>Delete</strong> removes it.</li>
+        <li>Select <strong>Export</strong> to download a JSON file, or <strong>Import JSON</strong> to bring the session into another app instance.</li>
+        <li>The export includes each song's database ID, title, and first lyric line, along with any Thought for the Day text. IDs can differ between databases. After importing, compare the first-line references, edit the IDs, select <strong>Apply ID corrections</strong>, then save. Unmatched IDs appear in the preview and can be fixed before presenting.</li>
+      </ol>
+      <p class="note"><strong>Save session</strong> stores a lineup for a date. <strong>Add Manually</strong> adds a bhajan to the song library.</p>
     </section>
 
     <section>

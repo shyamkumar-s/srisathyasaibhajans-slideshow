@@ -3,6 +3,9 @@ import threading
 import sqlite3
 import os
 import sys
+import json
+import shutil
+from datetime import datetime
 from rapidfuzz import fuzz
 import unicodedata
 import re
@@ -13,7 +16,16 @@ def get_base_path():
     return os.path.dirname(__file__)
 
 BASE_PATH = get_base_path()
-DB_PATH = os.path.join(BASE_PATH, "bhajans.db")
+BUNDLED_DB_PATH = os.path.join(BASE_PATH, "bhajans.db")
+_configured_db_path = os.environ.get("BHAJANS_DB_PATH")
+_seed_bundled_db = getattr(sys, 'frozen', False) and not _configured_db_path
+if _configured_db_path:
+    DB_PATH = _configured_db_path
+elif _seed_bundled_db:
+    _data_root = os.environ.get('LOCALAPPDATA') or os.path.expanduser('~')
+    DB_PATH = os.path.join(_data_root, "SriSathyaSaiBhajans", "bhajans.db")
+else:
+    DB_PATH = BUNDLED_DB_PATH
 STATIC_PATH = os.path.join(BASE_PATH, 'assets')
 
 # Flask app should use the absolute static folder so bundled apps find assets
@@ -47,6 +59,270 @@ def get_db_connection():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
+
+
+def init_db():
+    db_dir = os.path.dirname(os.path.abspath(DB_PATH))
+    os.makedirs(db_dir, exist_ok=True)
+    if _seed_bundled_db and not os.path.exists(DB_PATH) and os.path.exists(BUNDLED_DB_PATH):
+        shutil.copy2(BUNDLED_DB_PATH, DB_PATH)
+    conn = get_db_connection()
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS songs (
+            id INTEGER PRIMARY KEY,
+            title TEXT,
+            deity TEXT,
+            tags TEXT,
+            lyrics TEXT
+        )
+    ''')
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS saved_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_date TEXT NOT NULL,
+            raw_lines TEXT NOT NULL,
+            songs_json TEXT NOT NULL,
+            include_thought INTEGER NOT NULL DEFAULT 0,
+            thought_text TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    conn.commit()
+    conn.close()
+
+
+def first_song_line(lyrics):
+    for line in (lyrics or '').replace('\r\n', '\n').split('\n'):
+        line = line.strip()
+        if line and not re.match(r'^(lyrics|bhajan|song)\s*[:\-–—]?$', line, re.I):
+            return line
+    return ''
+
+
+def validate_session_date(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.strptime(value, '%Y-%m-%d').date()
+    except ValueError:
+        return None
+    return parsed.isoformat() if parsed.isoformat() == value else None
+
+
+def session_to_dict(row, include_songs=True):
+    result = {
+        'id': row['id'],
+        'session_date': row['session_date'],
+        'date_label': datetime.strptime(row['session_date'], '%Y-%m-%d').strftime('%d-%m-%Y'),
+        'raw_lines': row['raw_lines'],
+        'include_thought': bool(row['include_thought']),
+        'thought_text': row['thought_text']
+    }
+    if include_songs:
+        result['songs'] = json.loads(row['songs_json'])
+    else:
+        result['song_count'] = len(json.loads(row['songs_json']))
+    return result
+
+
+def parse_session_songs(song_ids):
+    if not isinstance(song_ids, list) or not song_ids:
+        return None, 'at least one song is required'
+    normalized_ids = []
+    for song_id in song_ids:
+        if isinstance(song_id, bool):
+            return None, 'song IDs must be positive integers'
+        try:
+            parsed_id = int(song_id)
+        except (TypeError, ValueError):
+            return None, 'song IDs must be positive integers'
+        if parsed_id <= 0 or str(parsed_id) != str(song_id):
+            return None, 'song IDs must be positive integers'
+        normalized_ids.append(parsed_id)
+
+    conn = get_db_connection()
+    songs = []
+    for song_id in normalized_ids:
+        row = conn.execute(
+            'SELECT id, title, lyrics FROM songs WHERE id = ?', (song_id,)
+        ).fetchone()
+        if row is None:
+            conn.close()
+            return None, f'song ID {song_id} was not found'
+        songs.append({
+            'id': row['id'],
+            'title': row['title'] or '',
+            'first_line': first_song_line(row['lyrics'])
+        })
+    conn.close()
+    return songs, None
+
+
+def save_session_record(body, session_id=None):
+    session_date = validate_session_date(body.get('session_date'))
+    if not session_date:
+        return None, ('session_date must be a valid YYYY-MM-DD date', 400)
+    raw_lines = body.get('raw_lines', '')
+    if not isinstance(raw_lines, str):
+        return None, ('raw_lines must be a string', 400)
+
+    songs, error = parse_session_songs(body.get('song_ids'))
+    if error:
+        return None, (error, 400)
+
+    include_thought = body.get('include_thought', False)
+    thought_text = body.get('thought_text', '')
+    if not isinstance(include_thought, bool) or not isinstance(thought_text, str):
+        return None, ('include_thought must be a boolean and thought_text must be a string', 400)
+
+    conn = get_db_connection()
+    values = (
+        session_date,
+        raw_lines,
+        json.dumps(songs, ensure_ascii=False),
+        int(include_thought),
+        thought_text
+    )
+    if session_id is None:
+        cursor = conn.execute(
+            '''INSERT INTO saved_sessions
+               (session_date, raw_lines, songs_json, include_thought, thought_text)
+               VALUES (?, ?, ?, ?, ?)''',
+            values
+        )
+        session_id = cursor.lastrowid
+    else:
+        cursor = conn.execute(
+            '''UPDATE saved_sessions
+               SET session_date = ?, raw_lines = ?, songs_json = ?,
+                   include_thought = ?, thought_text = ?
+               WHERE id = ?''',
+            values + (session_id,)
+        )
+        if cursor.rowcount == 0:
+            conn.close()
+            return None, ('saved session not found', 404)
+    conn.commit()
+    row = conn.execute('SELECT * FROM saved_sessions WHERE id = ?', (session_id,)).fetchone()
+    conn.close()
+    return session_to_dict(row), None
+
+
+@app.route('/sessions', methods=['GET'])
+def list_sessions():
+    conn = get_db_connection()
+    rows = conn.execute(
+        'SELECT * FROM saved_sessions ORDER BY session_date, id'
+    ).fetchall()
+    conn.close()
+    return jsonify([session_to_dict(row, include_songs=False) for row in rows])
+
+
+@app.route('/session', methods=['POST'])
+def create_session():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({'error': 'JSON object required'}), 400
+    result, error = save_session_record(body)
+    if error:
+        return jsonify({'error': error[0]}), error[1]
+    return jsonify(result)
+
+
+@app.route('/session/<int:session_id>', methods=['GET'])
+def get_session(session_id):
+    conn = get_db_connection()
+    row = conn.execute(
+        'SELECT * FROM saved_sessions WHERE id = ?', (session_id,)
+    ).fetchone()
+    conn.close()
+    if row is None:
+        return jsonify({'error': 'saved session not found'}), 404
+    return jsonify(session_to_dict(row))
+
+
+@app.route('/session/<int:session_id>', methods=['PUT'])
+def update_session(session_id):
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({'error': 'JSON object required'}), 400
+    result, error = save_session_record(body, session_id)
+    if error:
+        return jsonify({'error': error[0]}), error[1]
+    return jsonify(result)
+
+
+@app.route('/session/<int:session_id>', methods=['DELETE'])
+def delete_session(session_id):
+    conn = get_db_connection()
+    cursor = conn.execute('DELETE FROM saved_sessions WHERE id = ?', (session_id,))
+    conn.commit()
+    conn.close()
+    if cursor.rowcount == 0:
+        return jsonify({'error': 'saved session not found'}), 404
+    return jsonify({'status': 'deleted', 'id': session_id})
+
+
+@app.route('/session/<int:session_id>/export', methods=['GET'])
+def export_session(session_id):
+    conn = get_db_connection()
+    row = conn.execute(
+        'SELECT * FROM saved_sessions WHERE id = ?', (session_id,)
+    ).fetchone()
+    conn.close()
+    if row is None:
+        return jsonify({'error': 'saved session not found'}), 404
+    exported = session_to_dict(row)
+    exported.update({'format': 'bhajan-session', 'version': 1})
+    return jsonify(exported)
+
+
+@app.route('/sessions/import', methods=['POST'])
+def import_session():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({'error': 'JSON object required'}), 400
+    session_date = validate_session_date(body.get('session_date'))
+    if not session_date:
+        return jsonify({'error': 'session_date must be a valid YYYY-MM-DD date'}), 400
+    imported_songs = body.get('songs')
+    if not isinstance(imported_songs, list) or not imported_songs:
+        return jsonify({'error': 'export file must contain at least one song'}), 400
+    songs = []
+    for song in imported_songs:
+        if not isinstance(song, dict):
+            return jsonify({'error': 'each song must include an ID and first line'}), 400
+        song_id = song.get('id')
+        first_line = song.get('first_line')
+        if (isinstance(song_id, bool) or not isinstance(song_id, int) or song_id <= 0
+                or not isinstance(first_line, str)):
+            return jsonify({'error': 'each song must include a positive integer ID and first_line'}), 400
+        songs.append({
+            'id': song_id,
+            'title': song.get('title', '') if isinstance(song.get('title', ''), str) else '',
+            'first_line': first_line
+        })
+
+    raw_lines = '\n'.join(f"ID: {song['id']}" for song in songs)
+    # Keep exported song references during import, even when source IDs do not
+    # exist in this database; the first lines let the recipient map them.
+    include_thought = body.get('include_thought', False)
+    thought_text = body.get('thought_text', '')
+    if not isinstance(include_thought, bool) or not isinstance(thought_text, str):
+        return jsonify({'error': 'include_thought must be a boolean and thought_text must be a string'}), 400
+    conn = get_db_connection()
+    cursor = conn.execute(
+        '''INSERT INTO saved_sessions
+           (session_date, raw_lines, songs_json, include_thought, thought_text)
+           VALUES (?, ?, ?, ?, ?)''',
+        (session_date, raw_lines, json.dumps(songs, ensure_ascii=False),
+         int(include_thought), thought_text)
+    )
+    session_id = cursor.lastrowid
+    conn.commit()
+    row = conn.execute('SELECT * FROM saved_sessions WHERE id = ?', (session_id,)).fetchone()
+    conn.close()
+    return jsonify(session_to_dict(row))
 
 def build_index():
     global _vectorizer, _matrix, _ids
@@ -305,6 +581,7 @@ def images_manifest():
 
 if __name__ == '__main__':
     print("Starting Sri Sathya Sai Bhajans server on http://127.0.0.1:8000", flush=True)
+    init_db()
     # Build the search index in the background so packaged macOS builds start listening promptly.
     if os.path.exists(DB_PATH):
         threading.Thread(target=build_index, daemon=True).start()

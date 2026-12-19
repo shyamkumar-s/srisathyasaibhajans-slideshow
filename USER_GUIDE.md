@@ -31,7 +31,8 @@ The server requires Python 3.12 or newer.
 4. Repeat searches and add bhajans in the order you want them presented. Search results are limited in height; scroll within the results area to see more.
 5. In **Enter Today's Bhajan List**, check the preview below the text box. Each line should resolve to the intended bhajan. A short lyrics excerpt, deity, and ID appear for matches; unresolved lines are marked **not found**.
 6. You can also type or edit the list directly, one bhajan per line. Use a title or enough identifying words, or enter a database ID such as `ID: 2878`. Correct or remove lines marked **not found**. The session can start when at least one bhajan is matched.
-7. Select **Begin Bhajan Session** to prepare and display the slides.
+7. Optionally select **Include a Thought for the Day slide** and enter the thought. It will appear after the bhajans in the presentation.
+8. Select **Begin Bhajan Session** to prepare and display the slides.
 
 ## Add a bhajan that is missing
 
@@ -48,11 +49,14 @@ The server requires Python 3.12 or newer.
 - Select **Fullscreen** to enter or leave fullscreen mode.
 - Select **Exit** to return to the session creation page. The current list remains in the page until it is refreshed or closed.
 
-## Saving and opening sessions
+## Saving, scheduling, and transferring sessions
 
-The app currently does **not** have a save-session or open-session feature. A bhajan saved with **Add Manually** is saved to the shared bhajan library, not as a saved session. The lineup exists only in the open page and will be lost if you refresh the page, close the tab, or close the browser.
+1. Build and verify the bhajan list, choose a **Session date**, and select **Save session**. Saved sessions remain in the app's database after the page is refreshed or the server is restarted.
+2. Select **Load** beside a saved session to reopen and edit it, including its Thought for the Day text. Select **Save session** again to update the loaded session. **Delete** removes it.
+3. Select **Export** to download a JSON file, or **Import JSON** to bring a saved session into another app instance.
+4. The export includes each song's database ID, title, and first lyric line, along with any Thought for the Day text. Database IDs may differ between instances. After importing, compare the first-line references, edit the ID fields to match the receiving database, select **Apply ID corrections**, and save the session. Any unmatched IDs are shown in the preview so they can be corrected before presenting.
 
-To keep a lineup for later, copy the contents of **Enter Today's Bhajan List** into a text file before leaving the page. To use it again, open the app, paste the lines back into that box, wait for the match preview, correct any **not found** lines, and begin the session. Song IDs (for example, `ID: 2878`) are useful when titles may be ambiguous.
+The session export file is JSON and can also be inspected or edited with a text editor. Do not confuse **Save session** with **Add Manually**: the latter adds a bhajan to the song library.
 
 ## Troubleshooting
 
