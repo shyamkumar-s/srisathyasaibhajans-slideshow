@@ -2,6 +2,9 @@
 
 For session setup and presentation instructions, open [USER_GUIDE.md](USER_GUIDE.md) or the standalone [user-guide.html](user-guide.html). When the server is running, the HTML guide is also available at `/guide`.
 
+An Android app for creating compatible session JSON files from a mobile copy of
+`bhajans.db` is in [`android/`](android/README.md).
+
 Requires Python 3.12 or newer.
 
 Quick setup (Windows):
