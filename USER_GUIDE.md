@@ -13,7 +13,7 @@ Use this option if you downloaded a standalone executable from a GitHub release.
 1. Download `SriSathyaSaiBhajansSlidesServer.exe` for Windows or `SriSathyaSaiBhajansSlidesServer` for Linux from the latest [GitHub release](https://github.com/shyamkumar-s/srisathyasaibhajans-slideshow/releases).
 2. Put the binary in a folder on your computer.
 3. Start it:
-   - **Windows:** Double-click the `.exe` file, or open PowerShell in the folder and run `\.\SriSathyaSaiBhajansSlidesServer.exe`.
+   - **Windows:** Double-click the `.exe` file, or open PowerShell in the folder and run `.\SriSathyaSaiBhajansSlidesServer.exe`.
    - **Linux:** Open a terminal in the folder and run `chmod +x ./SriSathyaSaiBhajansSlidesServer && ./SriSathyaSaiBhajansSlidesServer`.
 4. In a browser, open [http://localhost:8000](http://localhost:8000).
 5. Keep the server window open while using the app. To stop the server, close the window or press `Ctrl+C` in the terminal.
