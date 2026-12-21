@@ -6,6 +6,9 @@ The [standalone HTML version](user-guide.html) can be opened directly in a brows
 
 > **Android app:** The Android app is a session exporter. It can create a compatible JSON session file from a copy of `bhajans.db` on the device, but it does not present the slideshow. Transfer the exported JSON to the computer running the slideshow app and use **Import JSON**. See [android/README.md](android/README.md) for details.
 
+## Common Instructions for setting up the Database path
+Set an environment variable (`BHAJANS_DB_PATH`) pointing it to the `bhajans.db` file before you proceed to the instuctions below.
+
 ## Running with the server binary
 
 Use this option if you downloaded a standalone executable from a GitHub release. A standalone binary does not require Python to be installed.
